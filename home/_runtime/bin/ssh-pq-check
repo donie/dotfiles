@@ -1,0 +1,100 @@
+#!/usr/bin/env bash
+# Post-quantum SSH status: this Mac's ssh, GitHub, and the servers you manage.
+# Read-only: it opens a connection to each host but never logs in or changes
+# anything (BatchMode, remote command "true").
+#
+#   ssh-pq-check                 # GitHub + every Host alias in ~/.ssh/config.d/
+#   ssh-pq-check host1 user@h2   # GitHub + the hosts given
+#   ssh-pq-check h -p 2020 h2:2222 ssh://u@h3:2200 '[2001:db8::1]:2020'
+#
+# What to do with the results: ~/dotfiles/docs/post-quantum-ssh.md
+
+set -u
+
+KEX=mlkem768x25519-sha256
+KEY=ssh-mldsa44-ed25519@openssh.com
+
+bold() { printf '\033[1m%s\033[0m\n' "$*"; }
+first() { tr ',' '\n' | head -1; }
+
+# --- This Mac -------------------------------------------------------------
+bold "This Mac"
+printf '  %-28s %s\n' "ssh version" "$(ssh -V 2>&1)"
+os_first=$(ssh -F /etc/ssh/ssh_config -G github.com 2>/dev/null | awk '/^kexalgorithms /{print $2}' | first)
+eff_first=$(ssh -G github.com 2>/dev/null | awk '/^kexalgorithms /{print $2}' | first)
+printf '  %-28s %s\n' "OS default kex (no ~/.ssh)" "$os_first"
+printf '  %-28s %s\n' "effective kex (with ~/.ssh)" "$eff_first"
+if [ -L /etc/ssh/crypto.conf ]; then
+	printf '  %-28s %s (available: %s)\n' "macOS crypto policy" \
+		"$(readlink /etc/ssh/crypto.conf)" "$(ls /etc/ssh/crypto 2>/dev/null | tr '\n' ' ')"
+fi
+if ssh -Q key 2>/dev/null | grep -qx "$KEY"; then mldsa=yes; else mldsa=no; fi
+if ssh -G x 2>/dev/null | awk '/^pubkeyacceptedalgorithms /{print $2}' | tr ',' '\n' | grep -qx "$KEY"; then
+	mldsa="$mldsa, offered by default"
+else
+	mldsa="$mldsa, not offered by default"
+fi
+printf '  %-28s %s\n' "ML-DSA hybrid keys" "$mldsa"
+if [ "$os_first" = "$KEX" ]; then
+	echo "  -> The OS now leads with ML-KEM: the KexAlgorithms override can go."
+fi
+echo
+
+# --- Hosts ----------------------------------------------------------------
+# hosts[i] is what ssh connects to, ports[i] its port ("" = ssh's default or
+# the Host entry's Port).
+hosts=("git@github.com")
+ports=("")
+add() { hosts+=("$1"); ports+=("${2:-}"); }
+if [ $# -gt 0 ]; then
+	while [ $# -gt 0 ]; do
+		a=$1; shift
+		case "$a" in
+		-p) [ $# -gt 0 ] || { echo "ssh-pq-check: -p needs a port" >&2; exit 2; }
+			ports[${#ports[@]}-1]=$1; shift; continue ;;
+		-p*) ports[${#ports[@]}-1]=${a#-p}; continue ;;
+		-*) echo "ssh-pq-check: unknown option $a" >&2; exit 2 ;;
+		esac
+		a=${a#ssh://}
+		if [[ $a =~ ^(.*@)?\[([^]]+)\](:([0-9]+))?$ ]]; then  # [ipv6]:port
+			add "${BASH_REMATCH[1]}${BASH_REMATCH[2]}" "${BASH_REMATCH[4]}"
+		elif [[ $a =~ ^([^:]+):([0-9]+)$ ]]; then              # host:port
+			add "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"
+		else
+			add "$a"
+		fi
+	done
+else
+	for f in "$HOME"/.ssh/config.d/*; do
+		[ -f "$f" ] || continue
+		# Host aliases without wildcards or negations.
+		while read -r alias; do add "$alias"; done < <(
+			awk 'tolower($1)=="host"{for(i=2;i<=NF;i++) if($i !~ /[*?!]/) print $i}' "$f")
+	done
+fi
+
+bold "Hosts"
+printf '  %-24s %-26s %-26s %-9s %-11s %s\n' HOST SOFTWARE NEGOTIATED "SRV KEX" "SRV HOSTKEY" "SRV USERKEY"
+for i in "${!hosts[@]}"; do
+	h=${hosts[$i]} port=${ports[$i]}
+	portopt=()
+	[ -n "$port" ] && { portopt=(-p "$port"); h_label="$h:$port"; } || h_label=$h
+	# Version strings end in CR on some servers: strip it, or it overprints the row.
+	out=$(ssh -vvv -T -o BatchMode=yes -o ConnectTimeout=8 ${portopt[@]+"${portopt[@]}"} -- "$h" true 2>&1 </dev/null | tr -d '\r')
+	sw=$(printf '%s\n' "$out" | sed -n 's/.*remote software version //p' | head -1)
+	neg=$(printf '%s\n' "$out" | sed -n 's/.*kex: algorithm: //p' | head -1)
+	# The server's own proposal follows the "peer server KEXINIT proposal" line.
+	srv=$(printf '%s\n' "$out" | awk '/peer server KEXINIT proposal/{p=1;next} p&&/KEX algorithms:/{print;exit}')
+	srvhk=$(printf '%s\n' "$out" | awk '/peer server KEXINIT proposal/{p=1;next} p&&/host key algorithms:/{print;exit}')
+	sigs=$(printf '%s\n' "$out" | sed -n 's/.*server-sig-algs=<\(.*\)>.*/\1/p' | head -1)
+	if [ -z "$sw" ]; then
+		printf '  %-24s %s\n' "$h_label" "unreachable: $(printf '%s\n' "$out" | grep -v '^debug' | tail -1)"
+		continue
+	fi
+	yn() { case "$1" in *"$2"*) echo yes ;; *) echo no ;; esac; }
+	printf '  %-24s %-26s %-26s %-9s %-11s %s\n' "$h_label" "${sw:0:26}" "${neg:-?}" \
+		"$(yn "$srv" "$KEX")" "$(yn "$srvhk" mldsa)" "$(if [ -z "$sigs" ]; then echo '?'; else yn "$sigs" "$KEY"; fi)"
+done
+echo
+echo "NEGOTIATED should be $KEX. SRV KEX/HOSTKEY/USERKEY: whether the server"
+echo "offers ML-KEM, has an ML-DSA host key, and accepts ML-DSA user keys ('?': not advertised)."

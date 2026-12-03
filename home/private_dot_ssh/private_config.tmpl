@@ -1,0 +1,27 @@
+{{- /* Rendered (not symlinked) so the key exchange line only names algorithms
+       this machine's ssh knows: older OpenSSH rejects unknown names and
+       refuses to start. See docs/post-quantum-ssh.md. */ -}}
+{{- $known := splitList "\n" (output "sh" "-c" "ssh -Q kex 2>/dev/null || true") -}}
+{{- $pq := list -}}
+{{- range list "mlkem768x25519-sha256" "sntrup761x25519-sha512" "sntrup761x25519-sha512@openssh.com" -}}
+{{-   if has . $known }}{{ $pq = append $pq . }}{{ end -}}
+{{- end -}}
+# Managed by chezmoi from ~/dotfiles/home/private_dot_ssh/private_config.tmpl.
+# Edit it there and run ./install. The repo is public: put hosts, users and
+# addresses in ~/.ssh/config.d/ (not tracked), never here.
+
+# Per-host entries first: ssh uses the first value it finds for each option.
+Include config.d/*
+
+Host *
+{{- if $pq }}
+	# Post-quantum hybrid key exchange first, other defaults kept as fallback.
+	# On macOS this overrides /etc/ssh/crypto.conf, which puts ecdh-sha2-nistp256
+	# first. Remove once the OS default leads with ML-KEM (docs/post-quantum-ssh.md).
+	KexAlgorithms ^{{ join "," $pq }}
+{{- end }}
+{{- if eq .chezmoi.os "darwin" }}
+	UseKeychain yes
+{{- end }}
+	AddKeysToAgent yes
+	IdentityFile ~/.ssh/id_ed25519

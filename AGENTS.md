@@ -38,6 +38,7 @@ This repository is a **public** dotfiles repo managed by [chezmoi](https://www.c
 │   ├── dot_claude/ dot_codex/ dot_pi/   # Coding agent configs
 │   ├── dot_bashrc          # Linux only (gated in .chezmoiignore)
 │   ├── dot_gitconfig dot_tmux.conf dot_vimrc dot_vim/
+│   ├── private_dot_ssh/    # ~/.ssh/config template; per-host entries go in untracked ~/.ssh/config.d/
 │   ├── _runtime/bin/       # Personal scripts → ~/_runtime/bin
 │   └── private_Library/    # Sublime Text User link (macOS)
 ├── packages/               # Brewfile (shared), Brewfile.personal, Brewfile.work, Brewfile.extras (manual); apt.txt, pacman.txt (+ .dev.txt for the devbox), locales.txt (Linux)
@@ -46,7 +47,7 @@ This repository is a **public** dotfiles repo managed by [chezmoi](https://www.c
 ├── shell/                  # kitty (linked from home/)
 ├── sublime/                # Sublime Text User package (linked from home/)
 ├── tmux/shared.sh          # Unreferenced helper, kept for now
-└── docs/                   # design.md, macos-manual.md, linux-manual.md, usage.md (updates, upkeep, troubleshooting), rex-settings.md
+└── docs/                   # design.md, macos-manual.md, linux-manual.md, usage.md (updates, upkeep, troubleshooting), rex-settings.md, post-quantum-ssh.md (SSH crypto checks)
 ```
 
 ---

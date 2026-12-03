@@ -78,6 +78,14 @@ A new machine runs everything once.
   `chezmoi init --source ~/dotfiles --promptChoice "Machine role=<role>" --promptString "Hostname=<name>"`,
   then `./install`. Packages installed for the old role stay installed.
 
+## Periodic checks
+
+- **Post-quantum SSH** (after each macOS update, otherwise about monthly):
+  run `ssh-pq-check` and act on it as `post-quantum-ssh.md` describes. It
+  shows whether Apple's ssh defaults to ML-KEM yet (then the
+  `KexAlgorithms` override can go), whether GitHub accepts ML-DSA keys, and
+  the state of each server in `~/.ssh/config.d/`.
+
 ## Troubleshooting
 
 - **A Homebrew tap fails with a GitHub login prompt** ("Invalid username or
