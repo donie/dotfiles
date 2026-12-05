@@ -75,7 +75,6 @@ fi
 
 # ---------------------------------------------------------------------- tools
 command -v fzf    >/dev/null && eval "$(fzf --bash)"        # Ctrl-R, Ctrl-T, Alt-C
-command -v zoxide >/dev/null && eval "$(zoxide init bash)"  # z, zi
 command -v direnv >/dev/null && eval "$(direnv hook bash)"
 
 # --------------------------------------------------------------------- prompt
