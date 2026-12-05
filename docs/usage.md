@@ -144,3 +144,11 @@ A new machine runs everything once.
   install apps missing from the account's purchase history. They're left out
   of the Brewfile for that reason; get them from the App Store by hand if a
   Mac lacks them.
+- **The Claude Code status line shows `weekly: — (usage api unavailable)`**:
+  the script couldn't get usage data. It reads the OAuth token from
+  `$CLAUDE_CODE_OAUTH_TOKEN`, the macOS keychain or
+  `~/.claude/.credentials.json`. After a failed API call it waits 5 minutes
+  before retrying (`/tmp/claude/statusline-usage-backoff`). A missing token
+  doesn't start that wait, so the row fills in on the first render after
+  `/login`. To retry at once, delete the backoff file. The `—%` context bar and
+  `$0.00` cost are normal in a session that hasn't sent a message yet.

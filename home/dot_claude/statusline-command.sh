@@ -274,9 +274,11 @@ if $needs_refresh; then
     else
       touch "$backoff_file"   # keep serving the previous good cache
     fi
-  else
-    touch "$backoff_file"
   fi
+  # No token: don't back off. Backoff protects the API from repeated failed
+  # requests; a missing token is a local condition (e.g. the first render on a
+  # fresh machine runs before /login writes the credentials), and backing off
+  # would keep the row "unavailable" for 5 min after logging in.
 fi
 
 # Never render an error body as usage data
