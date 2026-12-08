@@ -18,3 +18,7 @@ shell/fish/fish_variables
 
 # Retired private submodule: never commit a local copy
 dotfiles-private/
+
+# uosc re-downloads every platform helper on update; only macOS is used
+mpv/scripts/uosc/bin/ziggy-linux
+mpv/scripts/uosc/bin/ziggy-windows.exe
