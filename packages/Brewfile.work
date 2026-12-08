@@ -2,13 +2,10 @@
 # Entries also in Brewfile.personal are repeated here on purpose, so each
 # role's list stays complete on its own.
 
-# mpv and its build toolchain (bin script build-mpv)
+# Anchors the libraries (ffmpeg, libplacebo, ...) that the self-built mpv.app
+# links against, so brew autoremove keeps them. build-mpv installs its own
+# build toolchain.
 brew "mpv"
-brew "cmake"
-brew "meson"
-brew "pkgconf"
-brew "dylibbundler"
-brew "luajit-openresty"
 
 cask "screenkite"
 cask "google-drive"

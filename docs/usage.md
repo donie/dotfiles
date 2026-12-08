@@ -86,6 +86,58 @@ A new machine runs everything once.
   `KexAlgorithms` override can go), whether GitHub accepts ML-DSA keys, and
   the state of each server in `~/.ssh/config.d/`.
 
+## mpv
+
+mpv on the Macs is built from source by `build-mpv` (`~/_runtime/bin`), not
+taken from Homebrew: the formula has no `.app` bundle, so it gives no Finder
+double-click, no custom icon and no stable code signature. The config is the
+repo's `mpv/` directory, linked whole to `~/.config/mpv`.
+
+- **Updating**: run `build-mpv`. It builds the latest release tag, installs
+  `/Applications/mpv.app` and signs it with the self-signed `mpv-local`
+  certificate (created in the login keychain on first run), so macOS keeps
+  mpv's folder permissions across rebuilds. Quit mpv first.
+- **`build-mpv --master`** builds the tip of master, for a feature or fix that
+  isn't released yet. Releases are the default because master carries
+  regressions that are fixed before the next tag: the Finder-open race that
+  once needed a local patch only ever existed on master. The next plain
+  `build-mpv` goes back to the latest release.
+- **Why `brew "mpv"` is in the Brewfiles**: the app links Homebrew's ffmpeg,
+  libplacebo and the rest in place. Having the formula installed stops
+  `brew autoremove` from deleting them. It also means `mpv` in a terminal is
+  Homebrew's build, which reads the same config; the self-built binary is
+  `/Applications/mpv.app/Contents/MacOS/mpv`. `build-mpv` installs its own
+  build tools (meson and so on) from what the formula declares.
+- **Local patches**: put `NNNN-name.patch` files in `mpv/patches/` and
+  `build-mpv` applies them to the fresh checkout on every build. Start each
+  with a header saying why it exists and how to tell when it can go, and
+  include a line `Upstream base for this patch: <commit>`. The script warns
+  when a patch is already present upstream, lists the upstream commits that
+  touched the patched files since that base (a fix written differently from
+  yours won't be detected any other way), and stops if a patch no longer
+  applies. Generate the diff with `git diff HEAD -- <file>` in
+  `~/_runtime/mpv`.
+- **Scripts**: uosc and thumbfast are vendored in `mpv/scripts/`. Update uosc
+  with its own updater (`#` in mpv) or from a release zip, then review the
+  diff; only the macOS `ziggy` helper is tracked. The folder playlist comes
+  from mpv's own `autocreate-playlist`, not a script.
+  One local edit is carried in uosc: `lib/utils.lua` caps the idle screen's
+  icon and caption (search for "Local change"), because uosc sizes them as a
+  fixed share of the window and has no option for it. A uosc update
+  overwrites it; re-apply it from the diff if the idle screen looks
+  oversized again.
+- **`mpv.conf` holds only non-defaults.** Before adding a line, check
+  `mpv --list-options | grep <name>`; restating a default just hides later
+  upstream improvements. Window sizes on a Retina display are in pixels, not
+  points, so sizes are given as a share of the screen (`autofit-smaller`
+  also sets the size of the idle window).
+- **Resume history** (`q` saves the position) is in
+  `~/.local/state/mpv/watch_later`, outside the repo on purpose.
+- **Leftovers from the old setup**, safe to remove by hand:
+  `sudo rm /usr/local/bin/mpv` (a hand-made symlink to the app that never
+  wins, because Homebrew's `mpv` comes first in `PATH`), and `brew uninstall luajit-openresty dylibbundler` if nothing
+  else uses them.
+
 ## Troubleshooting
 
 - **A Homebrew tap fails with a GitHub login prompt** ("Invalid username or

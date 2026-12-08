@@ -1019,7 +1019,10 @@ function render()
 	-- Idle indicator
 	if state.is_idle and not Manager.disabled.idle_indicator then
 		local smaller_side = math.min(display.width, display.height)
-		local center_x, center_y, icon_size = display.width / 2, display.height / 2, math.max(smaller_side / 4, 56)
+		-- Local change (see docs/usage.md): cap the size, so a large idle window
+		-- doesn't get a poster-sized icon and caption. Upstream has no option for it.
+		local center_x, center_y, icon_size = display.width / 2, display.height / 2,
+			math.min(math.max(smaller_side / 4, 56), 72 * state.scale)
 		ass:icon(center_x, center_y - icon_size / 4, icon_size, 'not_started', {
 			color = fg, opacity = config.opacity.idle_indicator,
 		})
