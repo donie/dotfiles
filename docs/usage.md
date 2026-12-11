@@ -178,6 +178,13 @@ repo's `mpv/` directory, linked whole to `~/.config/mpv`.
   error): the Homebrew script only warns, so it counts as done and won't rerun
   until a Brewfile changes. Retry by hand:
   `cat ~/dotfiles/packages/Brewfile ~/dotfiles/packages/Brewfile.<personal|work> | brew bundle install --no-upgrade --file=-`
+- **A third-party installer added a PATH line to Fish**: `~/.config/fish/config.fish`
+  is symlinked into this repo, so `git diff` can show the installer's edit.
+  Remove only its lines, then run `set --show fish_user_paths` in Fish.
+  If the unwanted directory is still in the universal list, remove its
+  specific index with `set -eU fish_user_paths[N]` (replace `N` with the
+  displayed index). Open a new terminal to verify; a shell started inside an
+  old session can still inherit stale PATH state.
 - **`git status` shows pi's `settings.json` modified only by changelog
   versions** (e.g. right after cloning or pulling): the `pi-settings` Git
   filter isn't registered in this clone yet. Run `./install`; a chezmoi script
