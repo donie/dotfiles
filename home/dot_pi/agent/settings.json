@@ -39,5 +39,6 @@
     "anthropic/claude-fable-5-2",
     "openai/gpt-6.2-astra",
     "openai/gpt-6.2-sol"
-  ]
+  ],
+  "radiusIntroShown": true
 }
