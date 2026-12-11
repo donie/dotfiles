@@ -10,7 +10,6 @@ bun = "latest"
 pnpm = "latest"
 yarn = "latest"
 maven = "latest"
-terraform = "latest"
 mkcert = "latest"
 golangci-lint = "latest"
 tokei = "latest"  # releases since v13 ship no binaries: built with cargo (rust above)

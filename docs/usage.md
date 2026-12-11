@@ -60,6 +60,14 @@ A new machine runs everything once.
   - mise: `mise prune` removes versions no config uses.
 - **Removed configs.** See the table above.
 
+## Terraform per project
+
+Terraform is not installed by the global mise config. In a Terraform project,
+run `mise use terraform@<version>` with the version the project or its CI uses,
+then commit the resulting `mise.toml`. In an existing project with a pin, run
+`mise install` to install that version. Mise shares downloaded versions across
+projects, so uninstalling a version means projects pinned to it must reinstall it.
+
 ## Previewing
 
 - `chezmoi diff`: exact changes to files.
